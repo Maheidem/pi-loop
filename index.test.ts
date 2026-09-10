@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import type { KeybindingsManager, Theme } from "@earendil-works/pi-coding-agent";
 import loopExtension from "./index.ts";
+import { loopVersion } from "./version.ts";
 
 const theme = {
   fg: (_color: string, text: string) => text,
@@ -211,4 +212,82 @@ test("bare /loop reports status rather than opening UI outside TUI mode", async 
     console.log = original;
   }
   assert.match(output.join("\n"), /no active loop/);
+});
+
+test("active-loop status carries the loaded version line", async () => {
+  const command = registeredLoopCommand();
+  const ctx = context("tui");
+  await command.handler("15s check the build", ctx.value);
+  await command.handler("status", ctx.value);
+  const text = ctx.notifications.join("\n");
+  assert.ok(text.includes(`version: v${loopVersion()}`), `status must contain the version line, got:\n${text}`);
+  assert.match(text, /version: v\d+\.\d+\.\d+ \(loaded at session start; \/reload picks up newer installs\)/);
+});
+
+test("/loop edit: advertised in completions, instructive in print mode, opens the editor in TUI", async () => {
+  const command = registeredLoopCommand();
+  const completions = command.getArgumentCompletions("") ?? [];
+  assert.ok(completions.some((item) => item.value === "edit"), "completions must advertise the edit verb");
+
+  // Print mode: instructive line, no panel, no UI calls.
+  const output: string[] = [];
+  const original = console.log;
+  console.log = (...parts: unknown[]) => { output.push(parts.join(" ")); };
+  try {
+    await command.handler("edit", context("print", () => { throw new Error("panel opened in print mode"); }).value);
+  } finally {
+    console.log = original;
+  }
+  assert.match(output.join("\n"), /\[loop\] \/loop edit .*panel\/TUI-only/);
+
+  // TUI mode: reaches ctx.ui.input (same editSchedule flow as the panel edit action).
+  const inputs: string[] = [];
+  const tuiCtx = {
+    mode: "tui",
+    hasUI: true,
+    sessionManager: { getEntries: () => [], getSessionFile: () => undefined },
+    ui: {
+      notify: () => {},
+      input: async (label: string) => { inputs.push(label); return undefined; }, // cancel
+      editor: async () => { throw new Error("editor reached without an interval"); },
+    },
+  };
+  await command.handler("edit", tuiCtx as any);
+  assert.deepEqual(inputs, ["Loop interval"], "/loop edit must reuse editSchedule's interval prompt");
+});
+
+test("editSchedule validation messages carry the [loop] tag", async () => {
+  const command = registeredLoopCommand();
+  const notifications: string[] = [];
+  const badInterval = {
+    mode: "tui",
+    hasUI: true,
+    sessionManager: { getEntries: () => [], getSessionFile: () => undefined },
+    ui: {
+      notify: (message: string) => notifications.push(message),
+      input: async () => (notifications.length === 0 ? "notaninterval" : undefined), // bad once, then cancel
+      editor: async () => { throw new Error("editor reached without a valid interval"); },
+    },
+  };
+  await command.handler("edit", badInterval as any);
+  assert.ok(
+    notifications.some((n) => n.startsWith("[loop] Interval must look like")),
+    `interval validation must be tagged, got: ${JSON.stringify(notifications)}`,
+  );
+
+  const emptyPrompt = {
+    mode: "tui",
+    hasUI: true,
+    sessionManager: { getEntries: () => [], getSessionFile: () => undefined },
+    ui: {
+      notify: (message: string) => notifications.push(message),
+      input: async () => "5m",
+      editor: async () => "   ",
+    },
+  };
+  await command.handler("edit", emptyPrompt as any);
+  assert.ok(
+    notifications.some((n) => n.startsWith("[loop] Recurring prompt cannot be empty.")),
+    `prompt validation must be tagged, got: ${JSON.stringify(notifications)}`,
+  );
 });

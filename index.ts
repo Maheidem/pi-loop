@@ -32,6 +32,7 @@ import {
 } from "./state.ts";
 import { buildLoopPanelSnapshot, formatCountdown } from "./ui/loop-panel.ts";
 import { SettingsPanel, type PanelResult } from "./ui/settings-panel.ts";
+import { loopVersion } from "./version.ts";
 
 const TAG = "[loop]";
 const TICK_CUSTOM_TYPE = "loop-tick";
@@ -83,6 +84,7 @@ export default function (pi: ExtensionAPI) {
 		const state = rt.state;
 		return [
 			`${TAG} active`,
+			`version: v${loopVersion()}`,
 			`interval: ${formatInterval(state.intervalMs)}`,
 			`next tick: ${formatCountdown(rt.nextFireAt - Date.now())}`,
 			`ticks sent: ${state.tickCount}`,
@@ -194,7 +196,7 @@ export default function (pi: ExtensionAPI) {
 			if (raw === undefined) return false;
 			const parsed = parseInterval(raw.trim());
 			if (Number.isNaN(parsed)) {
-				say(ctx, "Interval must look like 30s, 10m, 2h, or 1d.", "error");
+				say(ctx, `${TAG} Interval must look like 30s, 10m, 2h, or 1d.`, "error");
 				proposed = raw;
 				continue;
 			}
@@ -205,7 +207,7 @@ export default function (pi: ExtensionAPI) {
 		if (editedPrompt === undefined) return false;
 		const prompt = editedPrompt.trim();
 		if (!prompt) {
-			say(ctx, "Recurring prompt cannot be empty.", "error");
+			say(ctx, `${TAG} Recurring prompt cannot be empty.`, "error");
 			return false;
 		}
 
@@ -308,9 +310,10 @@ export default function (pi: ExtensionAPI) {
 	});
 
 	pi.registerCommand("loop", {
-		description: "Open recurring-loop controls or schedule with /loop <interval> <prompt...>",
+			description:
+				"Open recurring-loop controls or schedule with /loop <interval> <prompt...>. Verbs: status (scriptable status), edit (TUI-only interval/prompt editor), stop.",
 		getArgumentCompletions: (prefix) => {
-			const values = ["status", "stop", "30s ", "5m ", "10m ", "1h "];
+			const values = ["status", "edit", "stop", "30s ", "5m ", "10m ", "1h "];
 			const matches = values.filter((value) => value.startsWith(prefix));
 			return matches.length ? matches.map((value) => ({ value, label: value })) : null;
 		},
@@ -326,6 +329,14 @@ export default function (pi: ExtensionAPI) {
 			}
 			if (a === "stop") {
 				stopLoop(ctx, "user requested");
+				return;
+			}
+			if (a === "edit") {
+				if (ctx.mode !== "tui") {
+					say(ctx, `${TAG} /loop edit opens the TUI interval/prompt editor and is panel/TUI-only — in print mode re-arm instead: /loop stop then /loop <interval> <prompt...>. /loop status shows the current schedule.`);
+					return;
+				}
+				await editSchedule(ctx, true);
 				return;
 			}
 			const parsed = parseArgs(a);
@@ -357,6 +368,12 @@ export default function (pi: ExtensionAPI) {
 			interval: Type.Optional(Type.String({ description: "e.g. 30s, 5m, 2h, 1d. Default 10m, min 15s." })),
 			prompt: Type.Optional(Type.String({ description: "The prompt to fire each tick, verbatim. Required for action=start." })),
 		}),
+		promptGuidelines: [
+			"Use this tool for unattended recurring work at a fixed cadence — the prompt re-fires every interval without anyone typing it.",
+			"The prompt fires verbatim on each tick, prefixed with a one-line provenance header ([loop tick #N · scheduled by /loop, not typed by the user]).",
+			"The interval is fixed at arm time; to change it, stop (action: stop) and re-arm with the new interval.",
+			"Stop the loop once the goal is reached — leftover loops keep firing until stopped or the session ends.",
+		],
 		async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
 			if (params.action === "start") {
 				const parsed = parseArgs(`${params.interval ?? ""} ${params.prompt ?? ""}`.trim());
