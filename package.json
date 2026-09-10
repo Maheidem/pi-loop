@@ -1,9 +1,8 @@
 {
   "name": "@maheidem/pi-loop",
   "version": "0.7.0",
-  "private": true,
   "type": "module",
-  "description": "Pi extension: /loop — a generic recurring-prompt loop (Claude Code /loop style) delivered as in-session steer custom messages. Skills (e.g. shepherd) are consumers of /loop, not part of it.",
+  "description": "Pi extension: /loop \u2014 a generic recurring-prompt loop (Claude Code /loop style) delivered as in-session steer custom messages. Skills (e.g. shepherd) are consumers of /loop, not part of it.",
   "keywords": [
     "pi-package",
     "extension",
@@ -17,7 +16,8 @@
     "ui/settings-panel.ts",
     "ui/loop-panel.ts",
     "skills/",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
@@ -41,5 +41,19 @@
     "extensions": [
       "./index.ts"
     ]
+  },
+  "license": "MIT",
+  "author": "maheidem",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Maheidem/pi-coder-management.git",
+    "directory": "custom-extensions/loop"
+  },
+  "homepage": "https://github.com/Maheidem/pi-coder-management/tree/main/custom-extensions/loop#readme",
+  "bugs": {
+    "url": "https://github.com/Maheidem/pi-coder-management/issues"
   }
 }
