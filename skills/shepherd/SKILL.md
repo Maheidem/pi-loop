@@ -1,6 +1,6 @@
 ---
 name: shepherd
-description: Start a recurring shepherd loop over a goal using the loop tool — an external runner re-injects the checkpoint prompt every interval, so the work keeps running even if the model stalls or stops. Use when the user says "shepherd this", wants unattended goal watching, or asks for a recurring watch/act/unblock loop.
+description: Start a recurring shepherd loop over a goal using the loop tool — it re-injects the checkpoint prompt every interval (wakes an idle session, steers a busy one), so the work keeps running without the user babysitting it. Use when the user says "shepherd this", wants unattended goal watching, or asks for a recurring watch/act/unblock loop.
 ---
 
 # Shepherd
@@ -16,12 +16,11 @@ same fixed 10-minute cadence, built on the `loop` extension (the generic
 ## How it works
 
 The `loop` extension provides a `loop` **tool** (same mechanism behind the
-user's `/loop` command): an in-session timer plus an external runner
-process that re-injects the prompt into this session every interval via
-the pi RPC protocol, so it fires even if the model stops responding. Each
-tick arrives as your prompt verbatim with a one-line
-`[loop tick #N · scheduled by /loop, not typed by the user]` provenance
-header.
+user's `/loop` command): an in-session timer delivers each tick with a single
+steer call — it wakes the session when idle and is absorbed at your next
+model call when you are busy. Each tick arrives as your prompt verbatim with
+a one-line `[loop tick #N · scheduled by /loop, not typed by the user]`
+provenance header, rendered as a compact ↻ card.
 
 ## Usage
 
