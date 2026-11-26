@@ -6,15 +6,14 @@
  * output therefore carries the version actually executing, so a stale copy
  * in this process is self-evident instead of mysterious.
  *
- * Thin wrapper over the canonical helper vendored at `ui/version.ts`
- * (kit source: `skills/pi-extension-builder/assets/control-panel/…`); the
- * package.json path is resolved from THIS module's URL.
+ * Thin wrapper over `extensionVersion` of `@maheidem/pi-panel-kit`. The
+ * package.json path is resolved from THIS module's URL (one folder up).
  */
 
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { extensionVersion } from "./ui/version.ts";
+import { extensionVersion } from "@maheidem/pi-panel-kit";
 
 export function loopVersion(): string {
 	return extensionVersion({

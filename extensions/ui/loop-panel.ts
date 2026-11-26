@@ -1,4 +1,4 @@
-import type { PanelSnapshot } from "./settings-panel.ts";
+import type { PanelSnapshot } from "@maheidem/pi-panel-kit";
 
 export interface LoopPanelView {
   active: boolean;

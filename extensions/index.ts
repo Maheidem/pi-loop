@@ -31,7 +31,7 @@ import {
 	type LoopState,
 } from "./state.ts";
 import { buildLoopPanelSnapshot, formatCountdown } from "./ui/loop-panel.ts";
-import { SettingsPanel, type PanelResult } from "./ui/settings-panel.ts";
+import { SettingsPanel, type PanelResult } from "@maheidem/pi-panel-kit";
 import { loopVersion } from "./version.ts";
 
 const TAG = "[loop]";

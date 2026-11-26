@@ -3,7 +3,7 @@ import test from "node:test";
 import type { KeybindingsManager, Theme } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
 import { buildLoopPanelSnapshot, formatCountdown } from "../extensions/ui/loop-panel.ts";
-import { SettingsPanel, type PanelResult } from "../extensions/ui/settings-panel.ts";
+import { SettingsPanel, type PanelResult } from "@maheidem/pi-panel-kit";
 
 const theme = {
   fg: (_color: string, text: string) => text,
