@@ -17,13 +17,13 @@
     "extensions/ui/loop-panel.ts",
     "skills/",
     "README.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "test:unit": "tsx --test tests/*.test.ts",
+    "test": "node tests/run.mjs",
     "test:e2e": "node tests/e2e.mjs",
-    "test": "npm run test:unit && npm run test:e2e",
     "prepack": "npm run typecheck && npm test"
   },
   "dependencies": {
@@ -31,13 +31,13 @@
   },
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": ">=0.84.0",
+    "@earendil-works/pi-tui": "*",
     "typebox": "*"
   },
   "devDependencies": {
     "@earendil-works/pi-coding-agent": "^0.84.4",
     "@earendil-works/pi-tui": "^0.84.4",
     "@types/node": "^22.0.0",
-    "tsx": "^4.20.0",
     "typescript": "^5.9.3"
   },
   "pi": {

@@ -18,20 +18,41 @@
  * the unit test on the delivery-call shape; arranging a deterministic busy
  * window across a live model is flaky by construction.
  *
- * Run: node e2e.test.mjs   (takes ~40-60s; needs a working default model)
+ * Run: npm run test:e2e   (takes ~40-60s; needs a working default model)
+ * `npm test` does not run this file. It starts a live pi and a model.
+ *
+ * The pi binary is PI_BIN when set, else ~/.local/bin/pi when it exists,
+ * else `pi` from PATH. Each pi call has a time limit. On a timeout the
+ * script kills the pi child and exits with a FAIL.
  */
 
 import { spawn, execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, existsSync, rmSync, mkdirSync } from "node:fs";
-import { dirname } from "node:path";
+import { dirname, join } from "node:path";
+import { homedir } from "node:os";
 import { randomUUID } from "node:crypto";
+
+const LOCAL_PI = join(homedir(), ".local", "bin", "pi");
+const PI = process.env.PI_BIN || (existsSync(LOCAL_PI) ? LOCAL_PI : "pi");
+const SEED_TIMEOUT_MS = 180_000;
+const TOTAL_TIMEOUT_MS = 240_000;
+console.log(`pi binary: ${PI}`);
 
 const session = "/tmp/loop-e2e/e2e-session.jsonl";
 mkdirSync(dirname(session), { recursive: true });
 if (existsSync(session)) rmSync(session);
 
 // 1. seed the session
-execFileSync("pi", ["-p", "Reply with exactly: SEEDED", "--session", session], { stdio: "inherit" });
+try {
+	execFileSync(PI, ["-p", "Reply with exactly: SEEDED", "--session", session], {
+		stdio: "inherit",
+		timeout: SEED_TIMEOUT_MS,
+		killSignal: "SIGKILL",
+	});
+} catch (e) {
+	console.log(`FAIL: seed call did not finish (${e instanceof Error ? e.message : String(e)})`);
+	process.exit(1);
+}
 
 // 2. append a loop arm entry (v0.7 schema — no runnerPid)
 {
@@ -64,7 +85,7 @@ const assistantSaid = () => readEntries().filter((e) => e.type === "message" && 
 	.map((e) => JSON.stringify(e));
 
 // 3. live session via RPC; the extension arms the timer on session_start
-const child = spawn("pi", ["--mode", "rpc", "--session", session], { stdio: ["pipe", "pipe", "pipe"] });
+const child = spawn(PI, ["--mode", "rpc", "--session", session], { stdio: ["pipe", "pipe", "pipe"] });
 let buf = "";
 child.stdout.on("data", (chunk) => {
 	buf += chunk.toString("utf8");
@@ -87,11 +108,32 @@ child.stdout.on("data", (chunk) => {
 child.stderr.on("data", (c) => process.stderr.write("[rpc:err] " + c));
 child.stdin.write(JSON.stringify({ type: "get_state" }) + "\n");
 
+let finished = false;
 function finish(ok, message) {
+	if (finished) return;
+	finished = true;
 	console.log(`${ok ? "PASS" : "FAIL"}: ${message}`);
 	try { child.kill("SIGTERM"); } catch { /* gone */ }
-	setTimeout(() => process.exit(ok ? 0 : 1), 500);
+	setTimeout(() => {
+		try { child.kill("SIGKILL"); } catch { /* gone */ }
+		process.exit(ok ? 0 : 1);
+	}, 500);
 }
+
+// An outer kill (for example `timeout 600`) must not leave the pi child alive.
+for (const signal of ["SIGINT", "SIGTERM"]) {
+	process.on(signal, () => {
+		try { child.kill("SIGKILL"); } catch { /* gone */ }
+		process.exit(1);
+	});
+}
+
+// Hard limit for the whole RPC phase. The poll below can wait forever when a
+// tick lands but no reply comes. This timer stops that.
+setTimeout(() => {
+	clearInterval(iv);
+	finish(false, `no tick reply after ${TOTAL_TIMEOUT_MS / 1000}s (ticks=${tickMessages().length}, assistant=${assistantSaid().length})`);
+}, TOTAL_TIMEOUT_MS).unref();
 
 // 4. wait for the tick custom message AND the turn it triggered
 const t0 = Date.now();
