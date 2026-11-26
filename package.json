@@ -51,11 +51,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/Maheidem/pi-coder-management.git",
-    "directory": "custom-extensions/loop"
+    "url": "git+https://github.com/Maheidem/pi-loop.git"
   },
-  "homepage": "https://github.com/Maheidem/pi-coder-management/tree/main/custom-extensions/loop#readme",
+  "homepage": "https://github.com/Maheidem/pi-loop#readme",
   "bugs": {
-    "url": "https://github.com/Maheidem/pi-coder-management/issues"
+    "url": "https://github.com/Maheidem/pi-loop/issues"
   }
 }
