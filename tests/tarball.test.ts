@@ -11,7 +11,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".");
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")) as { files?: string[] };
 
 function shippedFiles(): Set<string> {
@@ -55,6 +55,6 @@ test("tarball: every relative ./xxx.ts import resolves inside the shipped set", 
 
 test("tarball: the shipped entry point exists", () => {
 	const shipped = shippedFiles();
-	assert.ok(shipped.has("index.ts"), "index.ts must ship");
-	assert.ok(fs.existsSync(path.join(ROOT, "index.ts")));
+	assert.ok(shipped.has("extensions/index.ts"), "extensions/index.ts must ship");
+	assert.ok(fs.existsSync(path.join(ROOT, "extensions", "index.ts")));
 });

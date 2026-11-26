@@ -6,7 +6,7 @@ import {
 	parseInterval,
 	readLoopState,
 	CUSTOM_TYPE,
-} from "./state.ts";
+} from "../extensions/state.ts";
 
 test("parseInterval: unit suffixes", () => {
 	assert.equal(parseInterval("30s"), 30_000);

@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { KeybindingsManager, Theme } from "@earendil-works/pi-coding-agent";
-import loopExtension from "./index.ts";
-import { loopVersion } from "./version.ts";
+import loopExtension from "../extensions/index.ts";
+import { loopVersion } from "../extensions/version.ts";
 
 const theme = {
   fg: (_color: string, text: string) => text,

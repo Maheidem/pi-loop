@@ -2,7 +2,7 @@
   "name": "@maheidem/pi-loop",
   "version": "0.7.2",
   "type": "module",
-  "description": "Pi extension: /loop \u2014 a generic recurring-prompt loop (Claude Code /loop style) delivered as in-session steer custom messages. Skills (e.g. shepherd) are consumers of /loop, not part of it.",
+  "description": "Pi extension: /loop — a generic recurring-prompt loop (Claude Code /loop style) delivered as in-session steer custom messages. Skills (e.g. shepherd) are consumers of /loop, not part of it.",
   "keywords": [
     "pi-package",
     "extension",
@@ -11,20 +11,20 @@
     "recurring"
   ],
   "files": [
-    "index.ts",
-    "state.ts",
-    "version.ts",
-    "ui/settings-panel.ts",
-    "ui/loop-panel.ts",
-    "ui/version.ts",
+    "extensions/index.ts",
+    "extensions/state.ts",
+    "extensions/version.ts",
+    "extensions/ui/settings-panel.ts",
+    "extensions/ui/loop-panel.ts",
+    "extensions/ui/version.ts",
     "skills/",
     "README.md",
     "LICENSE"
   ],
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "test:unit": "tsx --test *.test.ts ui/*.test.ts",
-    "test:e2e": "node e2e.test.mjs",
+    "test:unit": "tsx --test tests/*.test.ts",
+    "test:e2e": "node tests/e2e.mjs",
     "test": "npm run test:unit && npm run test:e2e",
     "prepack": "npm run typecheck && npm test"
   },
@@ -41,7 +41,7 @@
   },
   "pi": {
     "extensions": [
-      "./index.ts"
+      "./extensions/index.ts"
     ]
   },
   "license": "MIT",
