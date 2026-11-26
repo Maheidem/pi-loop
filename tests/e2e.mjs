@@ -31,12 +31,18 @@ import { readFileSync, writeFileSync, existsSync, rmSync, mkdirSync } from "node
 import { dirname, join } from "node:path";
 import { homedir } from "node:os";
 import { randomUUID } from "node:crypto";
+import { fileURLToPath } from "node:url";
 
 const LOCAL_PI = join(homedir(), ".local", "bin", "pi");
 const PI = process.env.PI_BIN || (existsSync(LOCAL_PI) ? LOCAL_PI : "pi");
 const SEED_TIMEOUT_MS = 180_000;
 const TOTAL_TIMEOUT_MS = 240_000;
 console.log(`pi binary: ${PI}`);
+// Load the repo copy only. `-ne` stops discovery, so the npm-installed loop
+// package does not load; `-e` loads this source tree.
+const EXT = fileURLToPath(new URL("../extensions/index.ts", import.meta.url));
+const EXT_ARGS = ["-ne", "-e", EXT];
+console.log(`pi extension args: ${EXT_ARGS.join(" ")}`);
 
 const session = "/tmp/loop-e2e/e2e-session.jsonl";
 mkdirSync(dirname(session), { recursive: true });
@@ -44,7 +50,7 @@ if (existsSync(session)) rmSync(session);
 
 // 1. seed the session
 try {
-	execFileSync(PI, ["-p", "Reply with exactly: SEEDED", "--session", session], {
+	execFileSync(PI, [...EXT_ARGS, "-p", "Reply with exactly: SEEDED", "--session", session], {
 		stdio: "inherit",
 		timeout: SEED_TIMEOUT_MS,
 		killSignal: "SIGKILL",
@@ -85,7 +91,7 @@ const assistantSaid = () => readEntries().filter((e) => e.type === "message" && 
 	.map((e) => JSON.stringify(e));
 
 // 3. live session via RPC; the extension arms the timer on session_start
-const child = spawn(PI, ["--mode", "rpc", "--session", session], { stdio: ["pipe", "pipe", "pipe"] });
+const child = spawn(PI, [...EXT_ARGS, "--mode", "rpc", "--session", session], { stdio: ["pipe", "pipe", "pipe"] });
 let buf = "";
 child.stdout.on("data", (chunk) => {
 	buf += chunk.toString("utf8");
@@ -99,6 +105,9 @@ child.stdout.on("data", (chunk) => {
 		try { ev = JSON.parse(line); } catch { continue; }
 		if (ev.type === "response" && ev.command === "get_state" && ev.success) {
 			console.log(`rpc: session open (streaming=${ev.data?.isStreaming})`);
+		} else if (ev.type === "response" && ev.command === "get_commands" && ev.success) {
+			const loop = ev.data?.commands?.find((c) => c.name === "loop");
+			console.log(`rpc: /loop loaded from ${loop?.sourceInfo?.path ?? "(not found)"}`);
 		} else if (ev.type === "extension_ui_request") {
 			// Headless: auto-cancel any dialog so the session never blocks.
 			child.stdin.write(JSON.stringify({ type: "extension_ui_response", id: ev.id, cancelled: true }) + "\n");
@@ -107,6 +116,7 @@ child.stdout.on("data", (chunk) => {
 });
 child.stderr.on("data", (c) => process.stderr.write("[rpc:err] " + c));
 child.stdin.write(JSON.stringify({ type: "get_state" }) + "\n");
+child.stdin.write(JSON.stringify({ type: "get_commands" }) + "\n");
 
 let finished = false;
 function finish(ok, message) {
