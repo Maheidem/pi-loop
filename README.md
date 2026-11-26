@@ -8,6 +8,16 @@ The loop knows nothing about what the prompt says. It is a **generic
 mechanism**. Specializations — like the bundled `shepherd` skill
 (`skills/shepherd/`) — are *consumers* of `/loop`, not part of it.
 
+## Install
+
+The package is on npm as `@maheidem/pi-loop`. Install an exact version:
+
+```bash
+pi install npm:@maheidem/pi-loop@<x.y.z>
+```
+
+You can also install from a local path, or add the path to `packages` in `~/.pi/agent/settings.json`. Then run `/reload`.
+
 ## Usage
 
 ```
@@ -39,9 +49,13 @@ card (`↻ loop tick #7 · check the deploy…`):
 check the deploy and tell me what happened
 ```
 
+## Configuration
+
+The extension has no config file. The loop state is a `loop` custom entry in the session (see "State & resume" below). `/loop status` shows the active schedule and the loaded version.
+
 ## How it works
 
-One mechanism: an **in-session timer** (`index.ts`). Each tick is a single
+One mechanism: an **in-session timer** (`extensions/index.ts`). Each tick is a single
 `pi.sendMessage({ customType: "loop-tick", content, display: true,
 details }, { deliverAs: "steer", triggerTurn: true })` call — steer
 injects into a busy agent and wakes an idle one in the same call, so there
@@ -93,26 +107,30 @@ a specific prompt and hands it to `/loop`.
 ## Development
 
 ```bash
-cd pi-loop
 npm install
 npm run typecheck
-npm test            # domain + dashboard contracts + real pi E2E (~30s)
+npm test            # offline tests, one file at a time, each with an isolated HOME
+npm run test:e2e    # real pi session and a model (~60s)
+npm pack --dry-run
 ```
 
-Install as a pi package (`~/.pi/agent/settings.json` → `packages`):
+`npm test` runs `tests/run.mjs`, the shared runner of `@maheidem/pi-panel-kit/testing`. It needs Node 22.18 or newer. It does not start a live pi.
 
-```json
-"/Users/maheidem/Documents/dev/libs/pi-loop"
-```
+`npm run test:e2e` runs `tests/e2e.mjs`. It needs a working default model. It uses `PI_BIN`, else `~/.local/bin/pi`, else `pi` from PATH. Each pi call has a time limit. It leaves a session file in `/tmp/loop-e2e/`.
 
-then `/reload` in pi. The skill is in `skills/shepherd/SKILL.md` (source of
-truth) and installed to `~/.pi/agent/skills/shepherd/` (copy after edits).
+The shepherd skill source is `skills/shepherd/SKILL.md`. The `pi` manifest lists only the extension. With a plain package entry in `packages`, pi does not load the skill from the package. Copy the file to `~/.pi/agent/skills/shepherd/` after an edit.
 
-## Files
+Files:
 
-- `index.ts` — the extension: `/loop` commands, timer, steer delivery,
-  catch-up, tick renderer
-- `state.ts` — pure helpers: interval parsing, tick provenance line, state
-- `ui/loop-panel.ts` — Pi-free dashboard view model
-- `ui/settings-panel.ts` — vendored workbench panel interaction primitive
+- `extensions/index.ts` — the extension: `/loop` command, `loop` tool, timer, steer delivery, catch-up, tick renderer
+- `extensions/metadata.ts` — `COMMAND_NAME`
+- `extensions/state.ts` — pure helpers: interval parsing, tick provenance line, state
+- `extensions/ui/loop-panel.ts` — Pi-free dashboard view model
+- `extensions/version.ts` — thin wrapper of `extensionVersion`
 - `skills/shepherd/SKILL.md` — the shepherd skill (a consumer of /loop)
+
+The panel and the version helper come from `@maheidem/pi-panel-kit`.
+
+## License
+
+MIT. See `LICENSE`.
