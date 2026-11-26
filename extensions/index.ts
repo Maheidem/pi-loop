@@ -32,6 +32,7 @@ import {
 } from "./state.ts";
 import { buildLoopPanelSnapshot, formatCountdown } from "./ui/loop-panel.ts";
 import { SettingsPanel, type PanelResult } from "@maheidem/pi-panel-kit";
+import { COMMAND_NAME } from "./metadata.ts";
 import { loopVersion } from "./version.ts";
 
 const TAG = "[loop]";
@@ -304,7 +305,7 @@ export default function (pi: ExtensionAPI) {
 		rt.timer = null;
 	});
 
-	pi.registerCommand("loop", {
+	pi.registerCommand(COMMAND_NAME, {
 			description:
 				"Open recurring-loop controls or schedule with /loop <interval> <prompt...>. Verbs: status (scriptable status), edit (TUI-only interval/prompt editor), stop.",
 		getArgumentCompletions: (prefix) => {

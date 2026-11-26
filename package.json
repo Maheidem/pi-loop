@@ -14,6 +14,7 @@
     "extensions/index.ts",
     "extensions/state.ts",
     "extensions/version.ts",
+    "extensions/metadata.ts",
     "extensions/ui/loop-panel.ts",
     "skills/",
     "README.md",
