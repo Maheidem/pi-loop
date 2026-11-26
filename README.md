@@ -102,7 +102,7 @@ npm test            # domain + dashboard contracts + real pi E2E (~30s)
 Install as a pi package (`~/.pi/agent/settings.json` → `packages`):
 
 ```json
-"/Users/maheidem/Documents/dev/pi-coder-management/custom-extensions/loop"
+"/Users/maheidem/Documents/dev/management/pi-coder-management/custom-extensions/loop"
 ```
 
 then `/reload` in pi. The skill is in `skills/shepherd/SKILL.md` (source of

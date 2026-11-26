@@ -248,15 +248,10 @@ export default function (pi: ExtensionAPI) {
 						return panel;
 					},
 					{
-						overlay: true,
-						overlayOptions: {
-							anchor: "center",
-							width: 76,
-							minWidth: 44,
-							maxHeight: "90%",
-							margin: 1,
-						},
-					},
+						// MOUNT MODEL (UX-STANDARD §4): control panels mount INLINE —
+						// no overlay options (pi-delegate dashboard pattern).
+						onCancel: () => ({ /* esc closes */ }),
+					} as unknown as Record<string, never>,
 				);
 			} finally {
 				if (refreshTimer) clearInterval(refreshTimer);

@@ -1,6 +1,6 @@
 {
   "name": "@maheidem/pi-loop",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "type": "module",
   "description": "Pi extension: /loop \u2014 a generic recurring-prompt loop (Claude Code /loop style) delivered as in-session steer custom messages. Skills (e.g. shepherd) are consumers of /loop, not part of it.",
   "keywords": [

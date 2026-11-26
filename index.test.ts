@@ -176,20 +176,13 @@ test("LR4: restore re-arms the timer only — no runner, no extra state writes",
 	assert.equal(sentCount, 1, "restored timer fires exactly one steer delivery");
 });
 
-test("bare /loop opens the workbench dashboard in TUI mode", async () => {
+test("bare /loop opens the workbench dashboard INLINE (mount contract, UX-STANDARD §4)", async () => {
   const command = registeredLoopCommand();
   const ctx = context("tui", (component) => component.handleInput("q"));
   await command.handler("", ctx.value);
-  assert.deepEqual(ctx.overlayOptions, {
-    overlay: true,
-    overlayOptions: {
-      anchor: "center",
-      width: 76,
-      minWidth: 44,
-      maxHeight: "90%",
-      margin: 1,
-    },
-  });
+  const options = ctx.overlayOptions as Record<string, unknown> | undefined;
+  assert.ok(options && !("overlay" in options), "control panels mount inline, not as overlay popups");
+  assert.equal(typeof options?.onCancel, "function");
 });
 
 test("nested status remains scriptable and autocomplete advertises stable forms", async () => {
