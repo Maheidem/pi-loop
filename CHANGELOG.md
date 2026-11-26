@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.8.0]
 
 - Move the runtime code to `extensions/` and all tests to `tests/`.
 - Import the shared UI parts from `@maheidem/pi-panel-kit`.
